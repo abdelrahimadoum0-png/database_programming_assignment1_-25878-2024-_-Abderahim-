@@ -1,0 +1,69 @@
+-- 1. DROP TABLES IF THEY EXIST (To start fresh)
+BEGIN
+   EXECUTE IMMEDIATE 'DROP TABLE Orders';
+   EXECUTE IMMEDIATE 'DROP TABLE Customers';
+   EXECUTE IMMEDIATE 'DROP TABLE Products';
+EXCEPTION
+   WHEN OTHERS THEN NULL;
+END;
+/
+
+-- 2. CREATE TABLES
+CREATE TABLE Customers (
+    CustomerID NUMBER PRIMARY KEY,
+    CustomerName VARCHAR2(100),
+    Country VARCHAR2(50)
+);
+
+CREATE TABLE Products (
+    ProductID NUMBER PRIMARY KEY,
+    ProductName VARCHAR2(100),
+    Category VARCHAR2(50),
+    Price NUMBER(10,2)
+);
+
+CREATE TABLE Orders (
+    OrderID NUMBER PRIMARY KEY,
+    CustomerID NUMBER,
+    ProductID NUMBER,
+    OrderDate DATE,
+    Quantity NUMBER,
+    TotalAmount NUMBER(10,2),
+    FOREIGN KEY (CustomerID) REFERENCES Customers(CustomerID),
+    FOREIGN KEY (ProductID) REFERENCES Products(ProductID)
+);
+
+-- 3. INSERT SAMPLE DATA (Oracle style, using TO_DATE)
+INSERT INTO Customers VALUES (1, 'Alice Mutoni', 'Rwanda');
+INSERT INTO Customers VALUES (2, 'Bob Keza', 'Rwanda');
+INSERT INTO Customers VALUES (3, 'Charlie Smith', 'USA');
+
+INSERT INTO Products VALUES (101, 'Laptop', 'Electronics', 800.00);
+INSERT INTO Products VALUES (102, 'Smartphone', 'Electronics', 400.00);
+INSERT INTO Products VALUES (103, 'Desk Chair', 'Furniture', 150.00);
+
+INSERT INTO Orders VALUES (1001, 1, 101, TO_DATE('2026-06-01', 'YYYY-MM-DD'), 1, 800.00);
+INSERT INTO Orders VALUES (1002, 1, 102, TO_DATE('2026-06-05', 'YYYY-MM-DD'), 2, 800.00);
+INSERT INTO Orders VALUES (1003, 2, 101, TO_DATE('2026-06-10', 'YYYY-MM-DD'), 1, 800.00);
+INSERT INTO Orders VALUES (1004, 2, 103, TO_DATE('2026-06-15', 'YYYY-MM-DD'), 3, 450.00);
+INSERT INTO Orders VALUES (1005, 3, 102, TO_DATE('2026-06-20', 'YYYY-MM-DD'), 1, 400.00);
+
+COMMIT;
+
+
+WITH CustomerSpending AS (
+    SELECT CustomerID, SUM(TotalAmount) AS TotalSpent
+    FROM Orders
+    GROUP BY CustomerID
+)
+SELECT * FROM CustomerSpending WHERE TotalSpent > 1000;
+
+WITH TargetCustomers AS (
+    SELECT CustomerID, CustomerName FROM Customers WHERE Country = 'Rwanda'
+),
+OrderSummary AS (
+    SELECT CustomerID, ProductID, TotalAmount FROM Orders
+)
+SELECT tc.CustomerName, os.TotalAmount 
+FROM TargetCustomers tc
+JOIN OrderSummary os ON tc.CustomerID = os.CustomerID;
